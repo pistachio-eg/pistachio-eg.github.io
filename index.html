@@ -182,6 +182,43 @@
     color:#fff;border:1px solid rgba(255,255,255,.14);font-family:inherit;font-size:14px;font-weight:700;
   }
 
+
+  /* ===== cart ===== */
+  .cartbar{
+    position:fixed;left:12px;right:12px;bottom:12px;z-index:58;display:none;
+    align-items:center;gap:10px;padding:12px 14px;border-radius:16px;
+    background:linear-gradient(180deg,#f7d98c,#e5b955);color:#3a2600;
+    box-shadow:0 14px 30px rgba(0,0,0,.35);max-width:820px;margin:0 auto;
+    font-weight:800;font-size:14px;cursor:pointer;
+  }
+  .cartbar.on{display:flex}
+  .cartbar .n{background:#3a2600;color:#ffe9b5;border-radius:999px;padding:2px 9px;font-size:13px}
+  .cartbar .tot{margin-inline-start:auto;font-size:15px}
+  .qty{display:flex;align-items:center;gap:10px;margin:6px 0 14px}
+  .qty button{width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-size:20px;font-family:inherit}
+  .qty .v{min-width:36px;text-align:center;font-size:18px;font-weight:800}
+  .sheet .addbtn{width:100%;padding:14px;border-radius:14px;border:0;font-family:inherit;font-weight:800;font-size:15px;background:linear-gradient(180deg,var(--gold),var(--gold-2));color:#3a2600}
+  .sheet .addbtn:disabled{opacity:.45}
+  .cart-line{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+  .cart-line .nm{flex:1;font-size:14px}
+  .cart-line .q{display:flex;align-items:center;gap:8px}
+  .cart-line .q button{width:28px;height:28px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:15px;font-family:inherit}
+  .cart-line .pr{min-width:52px;text-align:left;font-weight:800;font-size:13.5px}
+  .field{margin-bottom:10px}
+  .field label{display:block;font-size:12px;color:rgba(255,255,255,.65);margin-bottom:5px}
+  .field input,.field select,.field textarea{
+    width:100%;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(255,255,255,.08);color:#fff;font-family:inherit;font-size:14px;outline:none;
+  }
+  .field select option{color:#111}
+  .seg{display:flex;gap:8px;margin-bottom:12px}
+  .seg button{flex:1;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-family:inherit;font-weight:700;font-size:13px}
+  .seg button.on{background:linear-gradient(180deg,var(--gold),var(--gold-2));color:#3a2600;border-color:transparent}
+  .closed-note{
+    margin:0 0 14px;padding:12px 14px;border-radius:14px;font-size:13px;line-height:1.6;
+    background:rgba(242,205,119,.14);border:1px solid rgba(242,205,119,.4);color:#ffe9b5;
+  }
+
   /* ===== install banner ===== */
   .install{
     position:fixed;left:12px;right:12px;bottom:12px;z-index:55;display:none;
@@ -240,6 +277,40 @@
   <button class="close" id="shClose">إغلاق</button>
 </div>
 
+
+<div class="cartbar" id="cartBar">
+  <span class="n" id="cartCount">0</span>
+  <span>سلة الطلب</span>
+  <span class="tot" id="cartTotal">0 ج.م</span>
+</div>
+
+<div class="sheet" id="cartSheet" role="dialog" aria-modal="true">
+  <div class="grab"></div>
+  <h3>سلة الطلب</h3>
+  <div class="sub" id="cartBranchLine"></div>
+  <div id="cartLines"></div>
+  <div style="display:flex;justify-content:space-between;font-weight:800;padding:12px 0" id="cartSum"></div>
+  <div class="field"><label>الاسم</label><input id="coName" placeholder="اسمك"></div>
+  <div class="field"><label>الموبايل</label><input id="coPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>
+  <div class="seg" id="coType">
+    <button data-t="delivery" class="on">توصيل</button>
+    <button data-t="pickup">استلام من الفرع</button>
+  </div>
+  <div class="field" id="coBranchWrap"><label>الفرع</label><select id="coBranch"></select></div>
+  <div class="field" id="coAddrWrap"><label>العنوان</label><textarea id="coAddr" rows="2" placeholder="الشارع، رقم العمارة، علامة مميزة"></textarea></div>
+  <div class="field"><label>ملاحظات (اختياري)</label><input id="coNotes" placeholder="أي تفاصيل تحب تضيفها"></div>
+  <button class="addbtn" id="coSubmit">تأكيد الطلب</button>
+  <button class="close" id="cartClose">رجوع للمنيو</button>
+</div>
+
+<div class="sheet" id="doneSheet" role="dialog" aria-modal="true">
+  <div class="grab"></div>
+  <h3>تم استلام طلبك ✅</h3>
+  <div class="sub" id="doneLine"></div>
+  <p style="font-size:14px;line-height:1.7;color:rgba(255,255,255,.8)">هنكلمك على الرقم اللي كتبته لتأكيد الطلب. شكرًا لاختيارك ستاشيو.</p>
+  <button class="addbtn" id="doneClose">تمام</button>
+</div>
+
 <div class="install" id="installBar">
   <div class="t">ثبّت منيو ستاشيو على شاشتك</div>
   <button id="installBtn">تثبيت</button>
@@ -248,11 +319,38 @@
 
 <script src="menu-data.js"></script>
 <script>
-(function(){
+(async function(){
   const D = window.PISTACHIO;
   const menu = document.getElementById('menu');
   const cats = document.getElementById('cats');
   const q = document.getElementById('q');
+
+  /* ---------- load menu from Supabase (fallback: menu-data.js) ---------- */
+  const SUPA_ = 'https://ljafvnvhulnimebdkpcy.supabase.co';
+  const KEY_ = 'sb_publishable_YoEjWymrA_EzdBQ_y1wBkA_a6jH_SSF';
+  const HDR_ = { 'apikey': KEY_, 'Authorization': 'Bearer ' + KEY_ };
+  try {
+    const [secs, its, brs] = await Promise.all([
+      fetch(SUPA_ + '/rest/v1/sections?select=*&order=sort.asc', { headers: HDR_ }).then(r => r.json()),
+      fetch(SUPA_ + '/rest/v1/items?select=*&order=sort.asc', { headers: HDR_ }).then(r => r.json()),
+      fetch(SUPA_ + '/rest/v1/branches?select=*&order=sort.asc', { headers: HDR_ }).then(r => r.json())
+    ]);
+    if (Array.isArray(secs) && secs.length) {
+      D.sections = secs.filter(s => !s.hidden).map(s => ({
+        id: 's' + s.id,
+        name: s.name,
+        cols: (s.cols && s.cols.length === 3) ? s.cols : null,
+        photoCol: !!s.photo_col,
+        items: (its || []).filter(i => i.section_id === s.id && i.available !== false).map(i => {
+          if (s.cols && s.cols.length === 3) return [i.name, i.price_k, i.price_half, i.price_q];
+          const row = [i.name, i.price];
+          if (s.photo_col && i.photo_price) row.push(i.photo_price);
+          return row;
+        }).filter(r => r[1] !== null && r[1] !== undefined)
+      })).filter(s => s.items.length);
+      if (Array.isArray(brs) && brs.length) D.branches = brs.filter(b => b.active !== false).map(b => ({ name: b.name, address: b.address, phone: b.phone }));
+    }
+  } catch (e) {}
 
   const fmt = n => new Intl.NumberFormat('en-US').format(n);
 
@@ -406,7 +504,17 @@
       }
     }
     const call = document.getElementById('shCall');
-    call.innerHTML = D.branches.map(b => '<a href="tel:' + b.phone + '">اطلب · ' + b.name + '</a>').join('');
+    if (CART_OPEN) {
+      call.innerHTML = '<div class="qty"><button id="qMinus">−</button><div class="v" id="qVal">1</div><button id="qPlus">+</button></div>' +
+                       '<button class="addbtn" id="qAdd">أضف للسلة</button>';
+      let qv = 1;
+      const qvEl = document.getElementById('qVal');
+      document.getElementById('qPlus').onclick = () => { qv++; qvEl.textContent = qv; };
+      document.getElementById('qMinus').onclick = () => { if (qv > 1) { qv--; qvEl.textContent = qv; } };
+      document.getElementById('qAdd').onclick = () => { addToCart(sec, it, qv); closeSheet(); };
+    } else {
+      call.innerHTML = D.branches.map(b => '<a href="tel:' + b.phone + '">اتصل · ' + b.name + '</a>').join('');
+    }
     sheet.classList.add('on');
     bg.classList.add('on');
   }
@@ -447,6 +555,136 @@
       }).catch(function(){});
     }
   } catch (e) {}
+
+
+  /* ---------- cart ---------- */
+  const SUPA = 'https://ljafvnvhulnimebdkpcy.supabase.co';
+  const KEY = 'sb_publishable_YoEjWymrA_EzdBQ_y1wBkA_a6jH_SSF';
+  const HDR = { 'apikey': KEY, 'Authorization': 'Bearer ' + KEY, 'Content-Type': 'application/json' };
+  let CART = [];
+  let CART_OPEN = false;
+
+  function money(n){ return new Intl.NumberFormat('en-US').format(n) + ' ج.م'; }
+  function unitPrice(sec, it){
+    if (sec.cols) return it[1];
+    return it[1];
+  }
+  function cartQty(secId, name){ const l = CART.find(x => x.sec === secId && x.name === name); return l ? l.qty : 0; }
+  function addToCart(sec, it, qty){
+    const key = { sec: sec.id, name: it[0] };
+    const line = CART.find(x => x.sec === key.sec && x.name === key.name);
+    const price = unitPrice(sec, it);
+    if (line) line.qty += qty;
+    else CART.push({ sec: sec.id, secName: sec.name, name: it[0], price: price, qty: qty, label: sec.cols ? '' : '' });
+    renderCart();
+  }
+  function cartCount(){ return CART.reduce((a,l) => a + l.qty, 0); }
+  function cartTotal(){ return CART.reduce((a,l) => a + l.qty * l.price, 0); }
+  function renderCart(){
+    const bar = document.getElementById('cartBar');
+    const n = cartCount();
+    document.getElementById('cartCount').textContent = n;
+    document.getElementById('cartTotal').textContent = money(cartTotal());
+    bar.classList.toggle('on', n > 0 && CART_OPEN);
+    const box = document.getElementById('cartLines');
+    box.innerHTML = CART.map((l,i) =>
+      '<div class="cart-line"><div class="nm">' + l.name + '<div style="font-size:11px;color:rgba(255,255,255,.5)">' + l.secName + '</div></div>' +
+      '<div class="q"><button data-i="' + i + '" data-d="-1">−</button><b>' + l.qty + '</b><button data-i="' + i + '" data-d="1">+</button></div>' +
+      '<div class="pr">' + money(l.price * l.qty) + '</div></div>'
+    ).join('') || '<div style="padding:20px 0;text-align:center;color:rgba(255,255,255,.6)">السلة فاضية</div>';
+    box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      const i = +b.dataset.i, d = +b.dataset.d;
+      CART[i].qty += d;
+      if (CART[i].qty <= 0) CART.splice(i,1);
+      renderCart();
+    }));
+    document.getElementById('cartSum').innerHTML = '<span>الإجمالي</span><span>' + money(cartTotal()) + '</span>';
+  }
+  function openCart(){
+    if (!CART_OPEN) return;
+    renderCart();
+    document.getElementById('cartSheet').classList.add('on');
+    document.getElementById('sheetBg').classList.add('on');
+  }
+  function closeCart(){
+    document.getElementById('cartSheet').classList.remove('on');
+    document.getElementById('sheetBg').classList.remove('on');
+  }
+  document.getElementById('cartBar').addEventListener('click', openCart);
+  document.getElementById('cartClose').addEventListener('click', closeCart);
+  document.getElementById('doneClose').addEventListener('click', () => {
+    document.getElementById('doneSheet').classList.remove('on');
+    document.getElementById('sheetBg').classList.remove('on');
+  });
+  document.getElementById('sheetBg').addEventListener('click', closeCart);
+
+  // order type
+  let OTYPE = 'delivery';
+  document.querySelectorAll('#coType button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#coType button').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    OTYPE = b.dataset.t;
+    document.getElementById('coAddrWrap').style.display = OTYPE === 'delivery' ? '' : 'none';
+  }));
+
+  // branches select
+  const sel = document.getElementById('coBranch');
+  D.branches.forEach((b,i) => {
+    const o = document.createElement('option');
+    o.value = i; o.textContent = b.name;
+    sel.appendChild(o);
+  });
+
+  // submit
+  document.getElementById('coSubmit').addEventListener('click', async () => {
+    if (!CART.length) return;
+    const name = document.getElementById('coName').value.trim();
+    const phone = document.getElementById('coPhone').value.trim();
+    const addr = document.getElementById('coAddr').value.trim();
+    const notes = document.getElementById('coNotes').value.trim();
+    if (!name || !phone) { alert('اكتب اسمك ورقم الموبايل'); return; }
+    if (OTYPE === 'delivery' && !addr) { alert('اكتب العنوان للتوصيل'); return; }
+    const btn = document.getElementById('coSubmit');
+    btn.disabled = true; btn.textContent = 'بيتبعت…';
+    const payload = {
+      customer_name: name, phone: phone,
+      address: OTYPE === 'delivery' ? addr : null,
+      type: OTYPE,
+      items: CART.map(l => ({ name: l.name, section: l.secName, price: l.price, qty: l.qty })),
+      subtotal: cartTotal(), total: cartTotal(),
+      notes: notes || null, status: 'new',
+      code: 'PS' + Date.now().toString().slice(-6)
+    };
+    try {
+      const r = await fetch(SUPA + '/rest/v1/orders', { method: 'POST', headers: HDR, body: JSON.stringify(payload) });
+      if (!r.ok) throw new Error('order failed');
+      document.getElementById('doneLine').textContent = 'كود الطلب: ' + payload.code + ' — ' + money(cartTotal());
+      closeCart();
+      CART = []; renderCart();
+      document.getElementById('doneSheet').classList.add('on');
+      document.getElementById('sheetBg').classList.add('on');
+    } catch (e) {
+      alert('مش عارفين نبعت الطلب دلوقتي. جرّب تاني أو كلم الفرع.');
+    } finally {
+      btn.disabled = false; btn.textContent = 'تأكيد الطلب';
+    }
+  });
+
+  // settings: is the cart open?
+  fetch(SUPA + '/rest/v1/settings?id=eq.1&select=cart_open,notice', { headers: HDR })
+    .then(r => r.json())
+    .then(rows => {
+      const s = (rows && rows[0]) || {};
+      CART_OPEN = !!s.cart_open;
+      if (!CART_OPEN) {
+        const note = document.createElement('div');
+        note.className = 'closed-note';
+        note.textContent = s.notice || 'الطلبات أونلاين هتفتح قريبًا — لحد ساعتها كلم الفرع مباشرة.';
+        document.querySelector('.searchbar').after(note);
+      }
+      renderCart();
+    })
+    .catch(() => {});
 
   /* ---------- service worker ---------- */
   if ('serviceWorker' in navigator) {
