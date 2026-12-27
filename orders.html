@@ -92,8 +92,8 @@
     <img src="logo.png" alt="">
     <h1>لوحة تحكم بيستاشيو</h1>
     <p>ادخل ببيانات المالك</p>
-    <input id="lgEmail" type="email" placeholder="الإيميل" autocomplete="username">
-    <input id="lgPass" type="password" placeholder="الباسورد" autocomplete="current-password">
+    <input id="lgUser" type="text" placeholder="اليوزر" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" style="text-align:right">
+    <input id="lgPass" type="password" placeholder="الباسورد" autocomplete="current-password" inputmode="numeric">
     <button id="lgBtn">دخول</button>
     <div class="err" id="lgErr"></div>
   </div>
@@ -186,15 +186,66 @@
     const txt=await r.text();
     return txt?JSON.parse(txt):null;
   }
-  async function login(email,pass){
+  /* ---- login: username + password, 5 wrong tries then 15 minute lock ---- */
+  const LOCK_KEY='ps_login_lock', MAX_TRIES=5, LOCK_MIN=15;
+  const USER_EMAIL={'admin':'admin@pistachio-eg.github.io'};
+  function setLockUntil(ts){ localStorage.setItem(LOCK_KEY,JSON.stringify({n:0,until:ts||0})); }
+  function lockLeft(){ try{const s=JSON.parse(localStorage.getItem(LOCK_KEY)||'{}'); return (s.until&&s.until>Date.now())?s.until-Date.now():0;}catch(e){return 0;} }
+  function lockMinutes(){ return Math.max(1, Math.ceil(lockLeft()/60000)); }
+  function applyLock(){
+    const left=lockLeft();
+    if(left>0){ $('#lgErr').textContent='محاولات كتير غلط. حاول تاني بعد '+lockMinutes()+' دقيقة.'; $('#lgBtn').disabled=true; $('#lgBtn').style.opacity=.55; }
+    else { $('#lgBtn').disabled=false; $('#lgBtn').style.opacity=1; }
+    return left>0;
+  }
+  async function rpc(name,body,auth){
+    const h={'apikey':KEY,'Content-Type':'application/json','Authorization':'Bearer '+(auth||KEY)};
+    const r=await fetch(SUPA+'/rest/v1/rpc/'+name,{method:'POST',headers:h,body:JSON.stringify(body||{})});
+    if(!r.ok) throw new Error('rpc '+name+' '+r.status);
+    const t=await r.text(); return t?JSON.parse(t):null;
+  }
+  // server side guard: 5 wrong tries -> 15 minutes, shared by every device
+  async function guardCheck(){
+    try{ const j=await rpc('login_check'); if(j&&j.locked&&j.seconds>0){ setLockUntil(Date.now()+j.seconds*1000); } }catch(e){}
+    return applyLock();
+  }
+  async function guardFail(){
+    try{
+      const j=await rpc('login_fail');
+      if(j&&j.locked&&j.seconds>0){ setLockUntil(Date.now()+j.seconds*1000); applyLock(); return true; }
+      if(j&&j.fails){ $('#lgErr').textContent='اليوزر أو الباسورد غلط ('+j.fails+' من '+MAX_TRIES+')'; return false; }
+    }catch(e){}
+    // offline / rpc missing: fall back to the per-device counter
+    let s={n:0,until:0}; try{s=JSON.parse(localStorage.getItem(LOCK_KEY)||'{}')||s;}catch(e){}
+    const n=(s.n||0)+1;
+    if(n>=MAX_TRIES){ setLockUntil(Date.now()+LOCK_MIN*60000); applyLock(); return true; }
+    localStorage.setItem(LOCK_KEY,JSON.stringify({n:n,until:0}));
+    $('#lgErr').textContent='اليوزر أو الباسورد غلط ('+n+' من '+MAX_TRIES+')';
+    return false;
+  }
+  async function login(user,pass){
     $('#lgErr').textContent='';
-    const r=await fetch(SUPA+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({email:email,password:pass})});
-    if(!r.ok){$('#lgErr').textContent='الإيميل أو الباسورد غلط';return;}
-    saveAuth(await r.json());start();
+    if(await guardCheck()) return;
+    const key=(user||'').trim().toLowerCase();
+    const email=key.includes('@')?key:(USER_EMAIL[key]||'');
+    if(!email||!pass){ await guardFail(); return; }
+    let r;
+    try{
+      r=await fetch(SUPA+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({email:email,password:pass})});
+    }catch(e){ $('#lgErr').textContent='مشكلة في الاتصال، جرّب تاني'; return; }
+    if(!r.ok){ await guardFail(); return; }
+    const sess=await r.json();
+    saveAuth(sess);
+    localStorage.removeItem(LOCK_KEY);
+    try{ await rpc('login_ok',{},sess.access_token); }catch(e){}
+    start();
   }
   function logout(){localStorage.removeItem('ps_dash');AUTH=null;$('#app').style.display='none';$('#loginScreen').style.display='grid';}
-  $('#lgBtn').onclick=()=>login($('#lgEmail').value.trim(),$('#lgPass').value);
+  $('#lgBtn').onclick=()=>login($('#lgUser').value,$('#lgPass').value);
+  $('#lgUser').addEventListener('keydown',e=>{if(e.key==='Enter')$('#lgPass').focus();});
   $('#lgPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('#lgBtn').click();});
+  applyLock();
+  guardCheck();
   $('#outBtn').onclick=logout;
   document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{
     document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.remove('on'));
