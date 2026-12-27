@@ -248,6 +248,9 @@
 
 <script src="menu-data.js?v=7"></script>
 <script>
+  const SIZE_RE=/^\d+\s*[×xX]\s*\d+$/;
+  function nm(name){ return SIZE_RE.test(String(name).trim()) ? '<div class="nm" dir="ltr" style="text-align:right">'+name+'</div>' : '<div class="nm">'+name+'</div>'; }
+
 (function(){
   const D = window.PISTACHIO;
   const menu = document.getElementById('menu');
@@ -285,7 +288,7 @@
         prices = '<div class="p">' + fmt(it[1]) + '</div>';
         if (sec.photoCol && it[2]) prices += '<div class="p photo">' + fmt(it[2]) + '<small>صورة</small></div>';
       }
-      row.innerHTML = '<div class="nm">' + name + '</div><div class="prices">' + prices + '</div>';
+      row.innerHTML = nm(name) + '<div class="prices">' + prices + '</div>';
       row.addEventListener('click', () => openSheet(sec, it));
       rows.appendChild(row);
     });

@@ -319,6 +319,9 @@
 
 <script src="menu-data.js?v=7"></script>
 <script>
+  const SIZE_RE=/^\d+\s*[×xX]\s*\d+$/;
+  function nm(name){ return SIZE_RE.test(String(name).trim()) ? '<div class="nm" dir="ltr" style="text-align:right">'+name+'</div>' : '<div class="nm">'+name+'</div>'; }
+
 (async function(){
   const D = window.PISTACHIO;
   const menu = document.getElementById('menu');
@@ -383,7 +386,7 @@
         prices = '<div class="p">' + fmt(it[1]) + '</div>';
         if (sec.photoCol && it[2]) prices += '<div class="p photo">' + fmt(it[2]) + '<small>صورة</small></div>';
       }
-      row.innerHTML = '<div class="nm">' + name + '</div><div class="prices">' + prices + '</div>';
+      row.innerHTML = nm(name) + '<div class="prices">' + prices + '</div>';
       row.addEventListener('click', () => openSheet(sec, it));
       rows.appendChild(row);
     });
@@ -588,7 +591,7 @@
     bar.classList.toggle('on', n > 0 && CART_OPEN);
     const box = document.getElementById('cartLines');
     box.innerHTML = CART.map((l,i) =>
-      '<div class="cart-line"><div class="nm">' + l.name + '<div style="font-size:11px;color:rgba(255,255,255,.5)">' + l.secName + '</div></div>' +
+      '<div class="cart-line">' + nm(l.name).replace('</div>','<div style="font-size:11px;color:rgba(255,255,255,.5)">' + l.secName + '</div></div>') +
       '<div class="q"><button data-i="' + i + '" data-d="-1">−</button><b>' + l.qty + '</b><button data-i="' + i + '" data-d="1">+</button></div>' +
       '<div class="pr">' + money(l.price * l.qty) + '</div></div>'
     ).join('') || '<div style="padding:20px 0;text-align:center;color:rgba(255,255,255,.6)">السلة فاضية</div>';

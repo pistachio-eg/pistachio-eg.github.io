@@ -280,6 +280,8 @@
     S.sections=secs||[];S.items=items||[];S.branches=brs||[];S.settings=(st&&st[0])||{};S.orders=ords||[];S.visits=vis||[];
     renderMenu();renderOrders();renderBranches();renderSettings();renderReports();
   }
+  const SIZE_RE=/^\d+\s*[×xX]\s*\d+$/;
+  function nm(name){ return SIZE_RE.test(String(name).trim()) ? '<div class="nm" dir="ltr" style="text-align:right">'+name+'</div>' : '<div class="nm">'+name+'</div>'; }
   function renderMenu(){
     const box=$('#menuList');
     $('#menuCount').textContent=S.sections.length+' قسم · '+S.items.length+' صنف';
@@ -291,7 +293,7 @@
         '<button class="btn sm" data-sec-del="'+sec.id+'">حذف</button></span></div>'+
         its.map(it=>{
           const price=sec.cols?[it.price_k,it.price_half,it.price_q].join(' / '):it.price;
-          return '<div class="row"><div class="nm">'+it.name+(it.available?'':' <span class="badge cancel">مش متاح</span>')+
+          return '<div class="row">'+nm(it.name)+(it.available?'':' <span class="badge cancel">مش متاح</span>')+
             '<small>'+(sec.cols?'ك / نص / ربع':'سعر')+(it.photo_price?' · صورة '+it.photo_price:'')+'</small></div>'+
             '<div class="pr">'+price+'</div>'+
             '<button class="btn sm" data-item-edit="'+it.id+'">تعديل</button>'+
