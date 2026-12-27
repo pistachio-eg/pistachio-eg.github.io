@@ -11,7 +11,7 @@ Two-page A4 menu (front/back), royal blue, printed from Chrome headless.
 - `build.py` — renders `menu.html` and `Pistachio-Menu-A4.pdf`.
 - `assets/logo_disc.png` — Zizo's master logo, circular crop, transparent.
 - `assets/qr_card.png` — the menu QR card in the footer.
-- `Pistachio-Menu-A4-v3.pdf` — current approved-for-review output (27 Dec 2026).
+- `Pistachio-Menu-A4-v4.pdf` — current approved-for-review output (27 Dec 2026, v4: مافلين removed, one branch + one phone).
 - `reference-approved-596d8120.pdf` — the approved design this one is built from.
 - `_menu_data-before-27dec.py` — the data as it was before Zizo's 27 Dec edits.
 

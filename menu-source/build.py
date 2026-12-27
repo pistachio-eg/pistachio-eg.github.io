@@ -269,8 +269,8 @@ def page_html(page, secs, heights, stretch=1.7, flat=False):
     else:
         inner = "".join(body)
     foot = f"""<div class="foot">
-  <div class="tel"><div>{D.PHONES[0]}</div><div>{D.PHONES[1]}</div></div>
-  <div class="addr"><div>{html.escape(D.BRANCHES[0])}</div><div>{html.escape(D.BRANCHES[1])}</div></div>
+  <div class="tel">{"".join(f"<div>{p}</div>" for p in D.PHONES)}</div>
+  <div class="addr">{"".join(f"<div>{html.escape(a)}</div>" for a in D.BRANCHES)}</div>
   <img class="qr" src="assets/qr_card.png">
 </div>"""
     bcls = "body flat" if flat else "body"
