@@ -301,8 +301,8 @@
     cats.appendChild(c);
   });
   function centerChip(chip){
-    const target = chip.offsetLeft - (cats.clientWidth - chip.offsetWidth) / 2;
-    cats.scrollTo({ left: target, behavior: 'smooth' });
+    try { chip.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }
+    catch (e) { cats.scrollLeft = chip.offsetLeft - cats.clientWidth / 2; }
   }
 
   /* ---------- scroll spy ---------- */
