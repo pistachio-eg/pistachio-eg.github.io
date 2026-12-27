@@ -308,8 +308,12 @@
     cats.appendChild(c);
   });
   function centerChip(chip){
-    try { chip.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }
-    catch (e) { cats.scrollLeft = chip.offsetLeft - cats.clientWidth / 2; }
+    // RTL: scrollLeft runs 0 (start/right) -> negative (end/left)
+    const max = cats.scrollWidth - cats.clientWidth;
+    const fromRight = cats.scrollWidth - (chip.offsetLeft + chip.offsetWidth);
+    let target = fromRight - (cats.clientWidth - chip.offsetWidth) / 2;
+    target = Math.max(0, Math.min(max, target));
+    cats.scrollTo({ left: -target, behavior: 'smooth' });
   }
 
   /* ---------- scroll spy ---------- */
