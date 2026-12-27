@@ -93,9 +93,11 @@
     <h1>لوحة تحكم بيستاشيو</h1>
     <p>ادخل ببيانات المالك</p>
     <input id="lgUser" type="text" placeholder="اليوزر" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" style="text-align:right">
-    <input id="lgPass" type="password" placeholder="الباسورد" autocomplete="current-password" inputmode="numeric">
+    <input id="lgPass" type="password" placeholder="الباسورد" autocomplete="current-password" inputmode="numeric" maxlength="8">
+    <input id="lgPass2" type="password" placeholder="تأكيد الـPIN" inputmode="numeric" maxlength="8" style="display:none">
     <button id="lgBtn">دخول</button>
     <div class="err" id="lgErr"></div>
+    <div id="lgHint" style="text-align:center;color:#6b7280;font-size:12px;margin-top:6px"></div>
   </div>
 </div>
 <div id="app" style="display:none">
@@ -186,17 +188,17 @@
     const txt=await r.text();
     return txt?JSON.parse(txt):null;
   }
-  /* ---- login: username + password, 5 wrong tries then 15 minute lock ---- */
-  const LOCK_KEY='ps_login_lock', MAX_TRIES=5, LOCK_MIN=15;
-  const USER_EMAIL={'admin':'admin@pistachio-eg.github.io'};
-  function setLockUntil(ts){ localStorage.setItem(LOCK_KEY,JSON.stringify({n:0,until:ts||0})); }
-  function lockLeft(){ try{const s=JSON.parse(localStorage.getItem(LOCK_KEY)||'{}'); return (s.until&&s.until>Date.now())?s.until-Date.now():0;}catch(e){return 0;} }
-  function lockMinutes(){ return Math.max(1, Math.ceil(lockLeft()/60000)); }
-  function applyLock(){
-    const left=lockLeft();
-    if(left>0){ $('#lgErr').textContent='محاولات كتير غلط. حاول تاني بعد '+lockMinutes()+' دقيقة.'; $('#lgBtn').disabled=true; $('#lgBtn').style.opacity=.55; }
-    else { $('#lgBtn').disabled=false; $('#lgBtn').style.opacity=1; }
-    return left>0;
+  /* ---- login: user + 4 digit PIN, checked on the server (5 wrong tries -> 15 min lock) ---- */
+  const MAX_TRIES=5, ADMIN_USER='admin';
+  let ENROLLING=false, LOCK_TS=0;
+  function lockMinutes(){ return Math.max(1, Math.ceil((LOCK_TS-Date.now())/60000)); }
+  function showLock(seconds){
+    LOCK_TS=Date.now()+(seconds||900)*1000;
+    $('#lgErr').textContent='محاولات كتير غلط. حاول تاني بعد '+lockMinutes()+' دقيقة.';
+    $('#lgBtn').disabled=true; $('#lgBtn').style.opacity=.55;
+  }
+  function clearLock(){
+    LOCK_TS=0; $('#lgBtn').disabled=false; $('#lgBtn').style.opacity=1;
   }
   async function rpc(name,body,auth){
     const h={'apikey':KEY,'Content-Type':'application/json','Authorization':'Bearer '+(auth||KEY)};
@@ -204,48 +206,61 @@
     if(!r.ok) throw new Error('rpc '+name+' '+r.status);
     const t=await r.text(); return t?JSON.parse(t):null;
   }
-  // server side guard: 5 wrong tries -> 15 minutes, shared by every device
-  async function guardCheck(){
-    try{ const j=await rpc('login_check'); if(j&&j.locked&&j.seconds>0){ setLockUntil(Date.now()+j.seconds*1000); } }catch(e){}
-    return applyLock();
-  }
-  async function guardFail(){
+  async function gateStatus(){
     try{
-      const j=await rpc('login_fail');
-      if(j&&j.locked&&j.seconds>0){ setLockUntil(Date.now()+j.seconds*1000); applyLock(); return true; }
-      if(j&&j.fails){ $('#lgErr').textContent='اليوزر أو الباسورد غلط ('+j.fails+' من '+MAX_TRIES+')'; return false; }
-    }catch(e){}
-    // offline / rpc missing: fall back to the per-device counter
-    let s={n:0,until:0}; try{s=JSON.parse(localStorage.getItem(LOCK_KEY)||'{}')||s;}catch(e){}
-    const n=(s.n||0)+1;
-    if(n>=MAX_TRIES){ setLockUntil(Date.now()+LOCK_MIN*60000); applyLock(); return true; }
-    localStorage.setItem(LOCK_KEY,JSON.stringify({n:n,until:0}));
-    $('#lgErr').textContent='اليوزر أو الباسورد غلط ('+n+' من '+MAX_TRIES+')';
-    return false;
+      const j=await rpc('admin_status');
+      if(j&&j.locked&&j.seconds>0){ showLock(j.seconds); return j; }
+      clearLock();
+      ENROLLING=!!j.can_enroll;
+      $('#lgPass2').style.display=ENROLLING?'block':'none';
+      $('#lgBtn').textContent=ENROLLING?'حفظ الـPIN':'دخول';
+      $('#lgHint').textContent=ENROLLING?'أول مرة: اكتب الـPIN مرتين':'';
+      return j;
+    }catch(e){ return null; }
+  }
+  async function tokenFor(email,password){
+    const r=await fetch(SUPA+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({email:email,password:password})});
+    if(!r.ok) return null;
+    return await r.json();
   }
   async function login(user,pass){
     $('#lgErr').textContent='';
-    if(await guardCheck()) return;
+    if(LOCK_TS>Date.now()){ showLock((LOCK_TS-Date.now())/1000); return; }
     const key=(user||'').trim().toLowerCase();
-    const email=key.includes('@')?key:(USER_EMAIL[key]||'');
-    if(!email||!pass){ await guardFail(); return; }
-    let r;
-    try{
-      r=await fetch(SUPA+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({email:email,password:pass})});
-    }catch(e){ $('#lgErr').textContent='مشكلة في الاتصال، جرّب تاني'; return; }
-    if(!r.ok){ await guardFail(); return; }
-    const sess=await r.json();
-    saveAuth(sess);
-    localStorage.removeItem(LOCK_KEY);
-    try{ await rpc('login_ok',{},sess.access_token); }catch(e){}
-    start();
+    if(!pass){ $('#lgErr').textContent='اكتب الباسورد'; return; }
+    // owner path: a full email goes straight to Supabase auth
+    if(key.includes('@')){
+      const sess=await tokenFor(key,pass);
+      if(!sess){ $('#lgErr').textContent='الإيميل أو الباسورد غلط'; return; }
+      saveAuth(sess); start(); return;
+    }
+    if(key!==ADMIN_USER){ $('#lgErr').textContent='اليوزر أو الباسورد غلط'; return; }
+    if(ENROLLING){
+      const again=$('#lgPass2').value;
+      if(pass!==again){ $('#lgErr').textContent='الرقمين مش زي بعض'; return; }
+      try{ const j=await rpc('admin_enroll',{pin:pass}); if(!j||!j.ok){ $('#lgErr').textContent='مش عارفين نحفظ الـPIN دلوقتي'; return; } }
+      catch(e){ $('#lgErr').textContent='مش عارفين نحفظ الـPIN دلوقتي'; return; }
+      ENROLLING=false; $('#lgPass2').style.display='none'; $('#lgBtn').textContent='دخول'; $('#lgHint').textContent='';
+    }
+    let j;
+    try{ j=await rpc('admin_login',{pin:pass}); }
+    catch(e){ $('#lgErr').textContent='مشكلة في الاتصال، جرّب تاني'; return; }
+    if(j&&j.ok&&j.password&&j.email){
+      const sess=await tokenFor(j.email,j.password);
+      if(!sess){ $('#lgErr').textContent='حصلت مشكلة في فتح الجلسة، جرّب تاني'; return; }
+      saveAuth(sess); start(); return;
+    }
+    if(j&&j.locked){ showLock(j.seconds); return; }
+    if(j&&j.error==='not_set'){ await gateStatus(); $('#lgErr').textContent='اكتب الـPIN مرتين لحفظه'; return; }
+    if(j&&j.fails){ $('#lgErr').textContent='اليوزر أو الباسورد غلط ('+j.fails+' من '+MAX_TRIES+')'; return; }
+    $('#lgErr').textContent='اليوزر أو الباسورد غلط';
   }
   function logout(){localStorage.removeItem('ps_dash');AUTH=null;$('#app').style.display='none';$('#loginScreen').style.display='grid';}
   $('#lgBtn').onclick=()=>login($('#lgUser').value,$('#lgPass').value);
   $('#lgUser').addEventListener('keydown',e=>{if(e.key==='Enter')$('#lgPass').focus();});
-  $('#lgPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('#lgBtn').click();});
-  applyLock();
-  guardCheck();
+  $('#lgPass').addEventListener('keydown',e=>{if(e.key==='Enter'&&!ENROLLING)$('#lgBtn').click();});
+  $('#lgPass2').addEventListener('keydown',e=>{if(e.key==='Enter')$('#lgBtn').click();});
+  gateStatus();
   $('#outBtn').onclick=logout;
   document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{
     document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.remove('on'));
