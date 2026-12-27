@@ -1,7 +1,7 @@
-/* ستاشيو — بيانات المنيو (المصدر: Pistachio-Menu-A4 المعتمد) */
+/* بيستاشيو — بيانات المنيو (المصدر: Pistachio-Menu-A4 المعتمد) */
 window.PISTACHIO = {
   brand: {
-    name: "ستاشيو",
+    name: "بيستاشيو",
     latin: "Pistachio",
     tagline: "طعم أجمل من الحلو",
     creditPhone: "01027526300"

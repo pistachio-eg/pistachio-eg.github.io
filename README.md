@@ -1,2 +1,2 @@
 # pistachio-eg.github.io
-Pistachio (ستاشيو) — online menu &amp; ordering app
+Pistachio (بيستاشيو) — online menu &amp; ordering app

@@ -1,6 +1,6 @@
 {
-  "name": "لوحة تحكم ستاشيو",
-  "short_name": "ستاشيو · لوحة",
+  "name": "لوحة تحكم بيستاشيو",
+  "short_name": "بيستاشيو · لوحة",
   "lang": "ar", "dir": "rtl",
   "start_url": "./orders.html",
   "scope": "./",
