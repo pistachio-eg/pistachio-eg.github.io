@@ -1,4 +1,4 @@
-const CACHE = 'pistachio-v10';
+const CACHE = 'pistachio-v11';
 const ASSETS = ['./', './index.html', './menu-data.js?v=7', './manifest.webmanifest', './logo.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)
