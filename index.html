@@ -432,6 +432,22 @@
     bar.classList.remove('on'); localStorage.setItem('ps_install_hide','1');
   });
 
+  /* ---------- visits counter ---------- */
+  try {
+    if (!sessionStorage.getItem('ps_visit')) {
+      sessionStorage.setItem('ps_visit', '1');
+      fetch('https://ljafvnvhulnimebdkpcy.supabase.co/rest/v1/rpc/bump_visit', {
+        method: 'POST',
+        headers: {
+          'apikey': 'sb_publishable_YoEjWymrA_EzdBQ_y1wBkA_a6jH_SSF',
+          'Authorization': 'Bearer sb_publishable_YoEjWymrA_EzdBQ_y1wBkA_a6jH_SSF',
+          'Content-Type': 'application/json'
+        },
+        body: '{}'
+      }).catch(function(){});
+    }
+  } catch (e) {}
+
   /* ---------- service worker ---------- */
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
